@@ -640,7 +640,9 @@ my ($x0, $x1, $y1, $y1) = $gfx.print: $text, :$font, :$font-size, :width(120);
 
 note "text block has size {$x1 - $x0} X {$y1 - $y0};
 ```
-Synopsis: `my @rect = print(
+Synopsis:
+```raku
+my @rect = print(
                  $text-str-or-chunks-or-box,
                  :align<left|center|right>, :valign<top|center|bottom>,
                  :baseline-shift<top|middle|bottom|alphabetic|ideographic|hanging>,
@@ -649,7 +651,8 @@ Synopsis: `my @rect = print(
                  :kern, :squish, :$leading, :$width, :$height,
                  :$margin-top, :$margin-right, :$margin-bottom, :$margin-left,
                  :$.WordSpacing, :$.CharSpacing, :$.HorizScaling, :$.TextRise
-                 :shape, :direction<ltr|rtl>, :!bidi, :nl)`
+                 :shape, :direction<ltr|rtl>, :!bidi, :nl)
+```
 
 Renders a text string, or [Text Box](https://pdf-raku.github.io/PDF-Content-raku/PDF/Content/Text/Box).
 
@@ -1262,7 +1265,7 @@ Print duplex by default and flip on the short edge of the sheet.
 
 Print duplex by default and flip on the long edge of the sheet.
 
-#### `$prefs.OpenAction = $pdf.destination( :$page, :fit(FitWindow), :name<into>);
+#### `$prefs.OpenAction = $pdf.destination( :$page, :fit(FitWindow), :name<into>);`
 
 Specifying the page (either a page number or a page object) to be
 displayed by a PDF viewer, plus one of the following options:
@@ -2069,8 +2072,8 @@ The `:!bidi` option can be  been used to disable BiDi processing, or to silence 
 
 There are three levels underlying PDF::API6. From bottom to top, these are:
 
-1. *PDF* handles the
-physical structure of a PDF, including object indexes, encryption, data
+1. *PDF* handles the physical structure of a PDF,
+including object indexes, encryption, data
 dictionaries and arrays and the packing and unpacking of stream content.
 PDF files can be created read and updated.
 
