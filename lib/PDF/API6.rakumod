@@ -48,15 +48,17 @@ method !unique-dest-name($name) {
 }
 
 my subset DestName where PDF::COS::Name|PDF::COS::ByteString;
-multi to-dest-name(PDF::COS::ByteString:D $_) { $_ }
-multi to-dest-name(PDF::COS::Name:D() $_) { $_ }
+multi dest-name-coerce(PDF::COS::ByteString:D $_) { $_ }
+multi dest-name-coerce(PDF::COS::Name:D() $_) { $_ }
 #| Make a miscellaneous named destination
-multi method destination(Str:D :$name!, |c --> DestName:D) {
+multi method destination(Str:D :$name!, :@alias, |c --> DestName:D) {
     my PDF::Destination $dest = $.destination: |c;
     $.protect: {
+        $.destinations{self!unique-dest-name($_)} = $dest
+            for @alias;
         given self!unique-dest-name($name) {
             $.destinations{$_} = $dest;
-            .&to-dest-name;
+            .&dest-name-coerce;
         }
     }
 }
