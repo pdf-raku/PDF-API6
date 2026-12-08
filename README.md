@@ -240,10 +240,11 @@ PDF::API6.open( "damaged-or-edited.pdf", :repair );
 ```
 ### update
 
-In-place update of a PDF file
+Calling .update() will flush changes back to a writable source PDF file.
 ```raku
 my PDF::API6 $pdf .= open('our/to/be/updated.pdf');
-#...
+my PDF::Page $new-page = $pdf.add-page;
+# etc ...
 $pdf.update();
 ```
 ### save-as
@@ -1753,7 +1754,7 @@ Low level setters for [FillColor](#fillcolor-fillalpha) and [StrokeColor](#strok
 Method | Code | Description
 --- | --- | ---
 SetStrokeColorSpace(name) | CS | Set the current space to use for stroking operations. This can be a standard name, such as 'DeviceGray', 'DeviceRGB', 'DeviceCMYK', or a name declared in the parent's Resource<ColorSpace> dictionary.
-SetStrokeColorSpace(name) | cs | Same but for non-stroking operations.
+SetFillColorSpace(name) | cs | Same but for non-stroking operations.
 SetStrokeColor(c1, ..., cn) | SC | Set the colours to use for stroking operations in a device. The number of operands required and their interpretation depends on the current stroking colour space: DeviceGray, CalGray, and Indexed colour spaces, have one operand. DeviceRGB, CalRGB, and Lab colour spaces, three operands. DeviceCMYK has four operands.
 SetStrokeColorN(c1, ..., cn [,pattern-name]) | SCN | Same as SetStrokeColor but also supports Pattern, Separation, DeviceN, ICCBased colour spaces and patterns.
 SetFillColor(c1, ..., cn) | sc | Same as SetStrokeColor, but for non-stroking operations.
@@ -1762,8 +1763,8 @@ SetStrokeGray(level) | G | Set the stroking colour space to DeviceGray and set t
 SetFillGray(level) | g | Same as G but used for non-stroking operations.
 SetStrokeRGB(r, g, b) | RG | Set the stroking colour space to DeviceRGB and set the colour to use for stroking operations. Each operand is a number between 0.0 (minimum intensity) and 1.0 (maximum intensity).
 SetFillRGB(r, g, b) | rg | Same as RG but used for non-stroking operations.
-SetFillCMYK(c, m, y, k) | K | Set the stroking colour space to DeviceCMYK and set the colour to use for stroking operations. Each operand is a number between 0.0 (zero concentration) and 1.0 (maximum concentration). The behaviour of this operator is affected by the OverprintMode graphics state.
-SetStrokeCMYK(c, m, y, k) | k | Same as K but used for non-stroking operations.
+SetStrokeCMYK(c, m, y, k) | K | Set the stroking colour space to DeviceCMYK and set the colour to use for stroking operations. Each operand is a number between 0.0 (zero concentration) and 1.0 (maximum concentration). The behaviour of this operator is affected by the OverprintMode graphics state.
+SetFillCMYK(c, m, y, k) | k | Same as K but used for non-stroking operations.
 
 ### Graphics State
 
@@ -1889,7 +1890,7 @@ Returns a snapshot of the current graphics state. Summarising the values of all 
 
 Synopsis: `my Hash @gstates = $gfx.gsaves: :delta`
 
-A summary of all currently saved graphics states. This corresponds to the the number of open Save ('q') operations that have not been closed with a Restore ('Q') operation.
+A summary of all currently saved graphics states. This corresponds to the number of open Save ('q') operations that have not been closed with a Restore ('Q') operation.
 
 The `:delta` option returns the differences from the current graphics state to the last gsave, and the difference between each previously saved graphics state.
 
@@ -1953,7 +1954,7 @@ To break this down:
 - The `text()` method is adding a BeginText (BT) graphics operation
   on block entry and a EndText (ET) method on exit.
 - The `font()` method sets the current font object and size. Behind the scenes it has also set up a font dictionary, registered as /F1 for the font
-- The `print()` command is displaying text using thew ShowText (Tj) operator
+- The `print()` command is displaying text using the ShowText (Tj) operator
 
 The following methods give an overview of the current state of the graphics engine:
 
@@ -2046,56 +2047,36 @@ Bidi control character include \c[LEFT-TO-RIGHT EMBEDDING],
 \c[RIGHT-TO-LEFT EMBEDDING], \c[POP DIRECTIONAL FORMATTING] and
 other characters in the ranges x2066..x2069 and x202A..x202E.
 
-The `:!bidi` option can be  been used to disable BiDi processing, or to silence warnings if [Text::FriBidi](https://raku.land/zef:dwarring/Text::FriBidi) is not installed.
+The `:!bidi` option can be used to disable BiDi processing, or to silence warnings if [Text::FriBidi](https://raku.land/zef:dwarring/Text::FriBidi) is not installed.
 
 ## Appendix IV: Module Overview
 
+## Appendix IV: Module Overview
 
-                    PDF::API6
-                        |           FDF
-                        |            :
-    3.              PDF::Class.......+
-                        |
-                        | ..<... PDF::Tags
-                        |
-    2.              PDF::Lite
-                        |
-                        | --<--- PDF::Content
-                        |
-                        | ..<... PDF::Font::Loader
-                        |
-                        |
-    1.                 PDF
-                        |
-                        | --<--- PDF::Grammar
+```text
+PDF::API6
+  ├── FDF
+  └── PDF::Class
+        ├── PDF::Tags
+        └── PDF::Lite
+              ├── PDF::Content
+              ├── PDF::Font::Loader
+              └── PDF
+                    └── PDF::Grammar
+```
 
+`PDF::API6` sits at the top of a layered architecture. From top to bottom, the layers are:
 
-There are three levels underlying PDF::API6. From bottom to top, these are:
+1. **PDF::API6** is a lightweight class that inherits from `PDF::Class`. It provides syntactic sugar and convenience methods for common workflows such as colors, outlines (tables of contents), and viewer preferences.
 
-1. *PDF* handles the physical structure of a PDF,
-including object indexes, encryption, data
-dictionaries and arrays and the packing and unpacking of stream content.
-PDF files can be created read and updated.
+2. **PDF::Class** is a comprehensive set of classes representing high-level PDF objects, including fonts, interactive features, tagged PDFs, AcroForm fields, and annotations.
+   * The optional **PDF::Tags** module works with `PDF::Class` to read and create Tagged PDFs via a DOM-like interface for document structure elements.
 
-As well as loading PDF files, the *PDF* module can load FDF files, which are
-a closely related, but simpler format with the same syntax, commonly used to maintain form data associated with a PDF. There is a special-purpose *FDF*
-module for this format.
+3. **PDF::Lite** implements basic PDF content and graphics, including page manipulation, images, XObject forms, vector graphics, simple color spaces (RGB, CMYK, and Grayscale), and core fonts.
+   * The optional **PDF::Font::Loader** module adds support for loading external Type-1 and FreeType fonts in `PDF::Lite` and above.
+   * **PDF::Content** provides the underlying graphics state engine and PDF content stream operators.
 
-2. *PDF::Lite* use to implement basic PDF content and graphics.
-This includes methods for page manipulation, images, xobject forms, graphics,
-simple colors (RGB, CMYK and Gray-scale) and core-fonts.
-
-The optional *PDF::Font::Loader* can be used to load Type-1 and Free-Type fonts
-for use by *PDF::Lite* or above.
-
-3. *PDF::Class* is a comprehensive set of classes that understand most of
-the commonly used objects in a PDF, including fonts, interactive features, tagged
-PDF, AcroForm fields and annotations.
-
-The optional *PDF::Tags* module is applicable to PDF files that are 'Tagged'. It
-presents a DOM like interface for reading document structure elements.
-
-*PDF::API6* is a lightweight class that inherits from *PDF::Class*. It provides
-sugar and extra functionality for common use cases such as colors, outlines
-(table of contents) and preferences.
+4. **PDF** handles the low-level physical structure of a PDF file, including object indexes, encryption, dictionaries, arrays, and the packing/unpacking of stream content for reading, creating, and updating files.
+   * **PDF::Grammar** handles the low-level parsing of PDF syntax.
+   * **FDF** is a companion module for Forms Data Format files, which share the same underlying syntax as PDF and are used to store form data separately.
 
